@@ -22,7 +22,10 @@ A live currency converter in plain HTML, CSS and JavaScript. Enter an amount, pi
 
 ## Features
 
-- Converts between 8 currencies: USD, INR, EUR, GBP, JPY, AED, CAD and AUD
+- Converts between **all 166 world currencies** (every currency the API supports), each with its flag and full name
+- Searchable currency list: type a country or currency (e.g. "japan", "yen", "JPY"); popular currencies are shown first
+- Swap button to switch From and To, and the result updates while you type
+- Shows the rate both ways (1 USD = … INR and 1 INR = … USD) and when the rates were last updated
 - Live exchange rates from the free [ExchangeRate API](https://www.exchangerate-api.com/docs/free) (`open.er-api.com`), no API key needed
 - Checks the amount before converting (it must be a number above 0)
 - Shows "Converting..." while it loads, and a clear message if the internet or the API fails
@@ -31,41 +34,46 @@ A live currency converter in plain HTML, CSS and JavaScript. Enter an amount, pi
 ## How it works
 
 ```
-Click Convert
+Page opens
    │
-   ├─ amount not a number, or ≤ 0?  →  "Please enter a valid amount."
+   ├─ fetch https://open.er-api.com/v6/latest/USD       (async / await, once)
+   │      └─ network error or bad response?  →  "Unable to load exchange rates…" + Try again
    │
-   ├─ fetch https://open.er-api.com/v6/latest/{FROM}      (async / await)
-   │      └─ network error or bad response?  →  "Unable to convert. Please check your internet…"
+   ├─ rates = { USD: 1, INR: 92.64, EUR: 0.86, … }       (166 currencies, all "1 USD = …")
+   ├─ build the two searchable lists (popular first, then A–Z, with flags and names)
    │
-   └─ rate = data.rates[TO]
-      result = amount × rate  →  "100 USD = 9,337.27 INR"
+Amount typed / currency picked / swap clicked
+   │
+   ├─ amount not a number, or ≤ 0?  →  "Please enter an amount above 0."
+   └─ rate = rates[TO] ÷ rates[FROM]
+      result = amount × rate  →  "100 USD = 9,264.15 INR"
 ```
 
 The heart of it:
 
 ```js
-let response = await fetch(`https://open.er-api.com/v6/latest/${from}`);
-if (!response.ok) throw new Error("Unable to get exchange rates.");
-
+let response = await fetch("https://open.er-api.com/v6/latest/USD");
 let data = await response.json();
-if (data.result !== "success" || !data.rates[to]) throw new Error("Currency conversion is unavailable.");
+rates = data.rates;                                  // 1 USD = ... for every currency
 
-let convertedAmount = amount * data.rates[to];
-result.innerText = `${amount} ${from} = ${convertedAmount.toLocaleString("en-US", {
-  minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${to}`;
+let rate = rates[toCode] / rates[fromCode];          // e.g. JPY → INR
+let converted = amount * rate;
 ```
+
+Currency names come from the browser itself (`Intl.DisplayNames`), and flags from the free [flagcdn.com](https://flagcdn.com) images, so no long list is written by hand.
 
 ## What I used
 
 | Concept | Where |
 |---|---|
-| Fetch API with `async` / `await` | getting the rates for the chosen currency |
+| Fetch API with `async` / `await` | loading all rates once when the page opens |
 | `try` / `catch`, `response.ok` and the API's `result` field | error handling |
 | `Number.isFinite` | rejecting empty or non-number amounts |
-| DOM methods (`getElementById`, `innerText`) | reading the form and showing the result |
+| DOM methods (`getElementById`, `querySelector`, `innerHTML`, `addEventListener`) | the searchable lists, swap button and live result |
+| Array methods (`filter`, `sort`, `concat`, `forEach`) | popular currencies first, then A to Z; search filtering |
+| `Intl.DisplayNames` | currency and country names straight from the browser |
 | Template literals and `toLocaleString` | building and formatting the result |
-| CSS Flexbox | centring the card on the page |
+| CSS Flexbox, Grid, a media query and CSS variables | layout, phone view and one navy colour theme |
 
 ## Run it locally
 
@@ -86,9 +94,8 @@ cd JavaScriptProject
 
 ## Next steps
 
-- A ⇄ button to swap the two currencies
 - Remember the last pair in `localStorage`
-- More currencies, filled in from the API's own list
+- A small chart of the rate over the last 7 days
 
 ## Author
 

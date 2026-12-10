@@ -1,179 +1,610 @@
 <!DOCTYPE html>
-<html lang="en" id="htmlPage">
-<head id="headSection">
-    <meta charset="UTF-8" id="charsetMeta">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" id="viewportMeta">
-    <title id="pageTitle">Currency Converter</title>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Currency Converter</title>
 
-    <style id="pageStyles">
+    <style>
+        /* ---------- Colours used on the page ---------- */
+        :root {
+            --navy: #1b3a6b;
+            --navy-dark: #142c52;
+            --navy-light: #eef2f9;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --border: #e2e6ee;
+            --page: #f4f6f9;
+            --error: #b42318;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
         body {
-            font-family: Arial, sans-serif;
-            background-color: #f2f2f2;
+            margin: 0;
+            min-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
-            min-height: 100vh;
+            padding: 24px 16px;
+            background: var(--page);
+            color: var(--text);
+            font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+        }
+
+        /* ---------- The white card ---------- */
+        .card {
+            width: 100%;
+            max-width: 560px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 8px 24px rgba(16, 24, 40, 0.06);
+        }
+
+        h1 {
             margin: 0;
+            font-size: 24px;
+            color: var(--navy);
         }
 
-        .container {
-            background-color: white;
-            padding: 30px;
-            width: 350px;
-            border: 2px solid #333;
-            border-radius: 10px;
-            box-shadow: 0 4px 10px gray;
-        }
-
-        h2 {
-            text-align: center;
-            color: #333;
-        }
-
-        .form-group {
-            margin-bottom: 20px;
+        .subtitle {
+            margin: 4px 0 24px;
+            color: var(--muted);
+            font-size: 14px;
         }
 
         label {
             display: block;
-            margin-bottom: 8px;
-            font-weight: bold;
+            margin-bottom: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--muted);
         }
 
-        input, select {
+        /* ---------- Amount box ---------- */
+        .amount-input {
             width: 100%;
-            padding: 10px;
-            box-sizing: border-box;
-            font-size: 16px;
-            border: 1px solid #999;
-            border-radius: 5px;
+            padding: 12px 14px;
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            outline: none;
         }
 
-        button {
-            width: 100%;
-            padding: 12px;
-            background-color: #007bff;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            font-size: 16px;
+        .amount-input:focus {
+            border-color: var(--navy);
+            box-shadow: 0 0 0 3px var(--navy-light);
+        }
+
+        /* ---------- From  [swap]  To ---------- */
+        .currency-row {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 12px;
+            align-items: end;
+            margin-top: 18px;
+        }
+
+        .swap-button {
+            width: 44px;
+            height: 44px;
+            margin-bottom: 2px;
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            background: white;
+            color: var(--navy);
+            font-size: 20px;
             cursor: pointer;
         }
 
-        button:hover {
-            background-color: #0056b3;
+        .swap-button:hover {
+            background: var(--navy-light);
         }
 
-        #result {
-            margin-top: 20px;
+        /* ---------- Currency picker (button + search list) ---------- */
+        .picker {
+            position: relative;
+        }
+
+        .picker-button {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 15px;
+            color: var(--text);
+            text-align: left;
+        }
+
+        .picker-button:hover {
+            border-color: var(--navy);
+        }
+
+        .picker-button .code {
+            font-weight: 700;
+        }
+
+        .picker-button .name {
+            color: var(--muted);
+            font-size: 13px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .picker-button .arrow {
+            margin-left: auto;
+            color: var(--muted);
+        }
+
+        .flag {
+            width: 26px;
+            height: 18px;
+            object-fit: cover;
+            border-radius: 3px;
+            border: 1px solid var(--border);
+            flex-shrink: 0;
+            background: var(--navy-light);
+        }
+
+        .picker-panel {
+            display: none;
+            position: absolute;
+            z-index: 10;
+            top: calc(100% + 6px);
+            left: 0;
+            width: 300px;
+            max-width: 85vw;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 12px 32px rgba(16, 24, 40, 0.14);
+            overflow: hidden;
+        }
+
+        .picker.open .picker-panel {
+            display: block;
+        }
+
+        .picker-search {
+            width: 100%;
+            padding: 12px 14px;
+            font-size: 15px;
+            border: none;
+            border-bottom: 1px solid var(--border);
+            outline: none;
+        }
+
+        .picker-list {
+            list-style: none;
+            margin: 0;
+            padding: 6px 0;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .picker-list li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 14px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .picker-list li:hover {
+            background: var(--navy-light);
+        }
+
+        .picker-list li.selected {
+            background: var(--navy-light);
+            color: var(--navy);
+            font-weight: 600;
+        }
+
+        .picker-list .group-title {
+            padding: 8px 14px 4px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+            color: var(--muted);
+            cursor: default;
+        }
+
+        .picker-list .group-title:hover {
+            background: none;
+        }
+
+        .picker-list .name {
+            color: var(--muted);
+        }
+
+        .picker-list .empty {
+            color: var(--muted);
+            cursor: default;
+        }
+
+        /* the right-side list opens towards the left so it stays on screen */
+        #toPicker .picker-panel {
+            left: auto;
+            right: 0;
+        }
+
+        /* ---------- Convert button ---------- */
+        .convert-button {
+            width: 100%;
+            margin-top: 22px;
+            padding: 14px;
+            background: var(--navy);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .convert-button:hover {
+            background: var(--navy-dark);
+        }
+
+        .convert-button:disabled {
+            opacity: .6;
+            cursor: wait;
+        }
+
+        /* ---------- Result box ---------- */
+        .result {
+            margin-top: 22px;
+            padding: 18px;
+            background: var(--navy-light);
+            border-radius: 12px;
             text-align: center;
-            font-size: 18px;
-            font-weight: bold;
+            min-height: 92px;
+        }
+
+        .result .from-line {
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        .result .to-line {
+            margin-top: 4px;
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--navy);
             overflow-wrap: anywhere;
+        }
+
+        .result .rate-line {
+            margin-top: 6px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .result.error {
+            background: #fef3f2;
+            color: var(--error);
+            font-weight: 600;
+        }
+
+        .updated {
+            margin-top: 14px;
+            text-align: center;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        /* ---------- Phones ---------- */
+        @media (max-width: 520px) {
+            .card {
+                padding: 20px;
+            }
+
+            .currency-row {
+                grid-template-columns: 1fr;
+            }
+
+            .swap-button {
+                margin: 0 auto;
+                transform: rotate(90deg);
+            }
+
+            .picker-panel,
+            #toPicker .picker-panel {
+                left: 0;
+                right: 0;
+                width: 100%;
+                max-width: none;
+            }
         }
     </style>
 </head>
 
-<body id="bodySection">
+<body>
 
-    <div class="container" id="converterContainer">
+    <main class="card">
 
-        <h2 id="heading">Currency Converter</h2>
+        <h1>Currency Converter</h1>
+        <p class="subtitle" id="subtitle">Live exchange rates for every country's currency</p>
 
-        <div class="form-group" id="amountGroup">
-            <label for="amount" id="amountLabel">Amount</label>
-            <input type="number" id="amount" value="100" min="0.01" step="any">
+        <label for="amount">Amount</label>
+        <input class="amount-input" type="number" id="amount" value="100" min="0" step="any">
+
+        <div class="currency-row">
+            <div>
+                <label>From</label>
+                <div class="picker" id="fromPicker"></div>
+            </div>
+
+            <button class="swap-button" id="swapButton" title="Swap currencies" aria-label="Swap currencies">&#8644;</button>
+
+            <div>
+                <label>To</label>
+                <div class="picker" id="toPicker"></div>
+            </div>
         </div>
 
-        <div class="form-group" id="fromGroup">
-            <label for="from" id="fromLabel">From</label>
-            <select id="from">
-                <option value="USD" id="fromUSD" selected>USA - USD</option>
-                <option value="INR" id="fromINR">India - INR</option>
-                <option value="EUR" id="fromEUR">Europe - EUR</option>
-                <option value="GBP" id="fromGBP">United Kingdom - GBP</option>
-                <option value="JPY" id="fromJPY">Japan - JPY</option>
-                <option value="AED" id="fromAED">UAE - AED</option>
-                <option value="CAD" id="fromCAD">Canada - CAD</option>
-                <option value="AUD" id="fromAUD">Australia - AUD</option>
-            </select>
-        </div>
+        <button class="convert-button" id="convertButton" disabled>Loading rates...</button>
 
-        <div class="form-group" id="toGroup">
-            <label for="to" id="toLabel">To</label>
-            <select id="to">
-                <option value="USD" id="toUSD">USA - USD</option>
-                <option value="INR" id="toINR" selected>India - INR</option>
-                <option value="EUR" id="toEUR">Europe - EUR</option>
-                <option value="GBP" id="toGBP">United Kingdom - GBP</option>
-                <option value="JPY" id="toJPY">Japan - JPY</option>
-                <option value="AED" id="toAED">UAE - AED</option>
-                <option value="CAD" id="toCAD">Canada - CAD</option>
-                <option value="AUD" id="toAUD">Australia - AUD</option>
-            </select>
-        </div>
+        <div class="result" id="result"></div>
 
-        <button id="convertButton" onclick="convertCurrency()">Convert</button>
+        <p class="updated" id="updated"></p>
 
-        <p id="result"></p>
+    </main>
 
-    </div>
+    <script>
+        // ===== 1. Settings =====
 
-    <script id="pageScript">
-        async function convertCurrency() {
+        // The free API gives today's rates for 160+ currencies (no API key needed)
+        const API_URL = "https://open.er-api.com/v6/latest/USD";
 
-            // Get values from input and dropdowns
+        // These show at the top of the list
+        const POPULAR = ["INR", "USD", "EUR", "GBP", "AED", "JPY", "AUD", "CAD", "SGD", "CNY"];
+
+        // A few currencies whose flag is not simply the first 2 letters of the code
+        const FLAG_FIX = { EUR: "eu", ANG: "cw", XCD: "ag", XAF: "cm", XOF: "sn", XPF: "pf", XCG: "cw" };
+
+        // Built-in browser helpers that give English names for codes
+        const currencyNames = new Intl.DisplayNames(["en"], { type: "currency" });
+        const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
+
+        let rates = {};          // e.g. { USD: 1, INR: 84.1, EUR: 0.95, ... } (1 USD = ...)
+        let allCodes = [];       // every currency code, popular ones first
+        let fromCode = "USD";
+        let toCode = "INR";
+
+
+        // ===== 2. Small helper functions =====
+
+        function flagCode(code) {
+            return (FLAG_FIX[code] || code.slice(0, 2)).toLowerCase();
+        }
+
+        function flagImage(code) {
+            // Free flag pictures from flagcdn.com, e.g. https://flagcdn.com/w40/in.png
+            return `<img class="flag" src="https://flagcdn.com/w40/${flagCode(code)}.png" alt="" onerror="this.style.visibility='hidden'">`;
+        }
+
+        function currencyName(code) {
+            try {
+                return currencyNames.of(code);
+            } catch {
+                return code;
+            }
+        }
+
+        function countryName(code) {
+            try {
+                return countryNames.of(flagCode(code).toUpperCase()) || "";
+            } catch {
+                return "";
+            }
+        }
+
+        function formatMoney(value) {
+            // Small values (like 1 INR in USD) need more decimals
+            let decimals = value < 1 ? 4 : 2;
+            return value.toLocaleString("en-IN", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: decimals
+            });
+        }
+
+
+        // ===== 3. Currency picker: a button + a searchable list =====
+
+        function buildPicker(pickerId, getCode, setCode) {
+            let picker = document.getElementById(pickerId);
+
+            picker.innerHTML = `
+                <button type="button" class="picker-button"></button>
+                <div class="picker-panel">
+                    <input class="picker-search" type="text" placeholder="Search country or currency...">
+                    <ul class="picker-list"></ul>
+                </div>`;
+
+            let button = picker.querySelector(".picker-button");
+            let search = picker.querySelector(".picker-search");
+            let list = picker.querySelector(".picker-list");
+
+            // Show the chosen currency on the button
+            function showChosen() {
+                let code = getCode();
+                button.innerHTML = `${flagImage(code)}
+                    <span class="code">${code}</span>
+                    <span class="name">${currencyName(code)}</span>
+                    <span class="arrow">&#9662;</span>`;
+            }
+
+            // Fill the list, keeping only items that match the search text
+            function showList(text) {
+                text = text.trim().toLowerCase();
+                let html = "";
+                let count = 0;
+
+                allCodes.forEach((code, index) => {
+                    let words = `${code} ${currencyName(code)} ${countryName(code)}`.toLowerCase();
+                    if (!words.includes(text)) return;
+
+                    // Group titles (only when not searching)
+                    if (!text && index === 0) html += `<li class="group-title">Popular</li>`;
+                    if (!text && index === POPULAR.length) html += `<li class="group-title">All currencies</li>`;
+
+                    let selected = code === getCode() ? "selected" : "";
+                    html += `<li class="${selected}" data-code="${code}">
+                                ${flagImage(code)}
+                                <b>${code}</b>
+                                <span class="name">${currencyName(code)}</span>
+                             </li>`;
+                    count++;
+                });
+
+                list.innerHTML = count ? html : `<li class="empty">No currency found</li>`;
+            }
+
+            // Open / close the list
+            button.addEventListener("click", () => {
+                let isOpen = picker.classList.contains("open");
+                closeAllPickers();
+                if (!isOpen) {
+                    picker.classList.add("open");
+                    search.value = "";
+                    showList("");
+                    search.focus();
+                }
+            });
+
+            // Typing in the search box filters the list
+            search.addEventListener("input", () => showList(search.value));
+
+            // Clicking a currency chooses it
+            list.addEventListener("click", (event) => {
+                let item = event.target.closest("li[data-code]");
+                if (!item) return;
+                setCode(item.dataset.code);
+                picker.classList.remove("open");
+                showChosen();
+                convertCurrency();
+            });
+
+            showChosen();
+            return { showChosen };
+        }
+
+        function closeAllPickers() {
+            document.querySelectorAll(".picker.open").forEach(p => p.classList.remove("open"));
+        }
+
+        // Click anywhere else, or press Esc, to close the list
+        document.addEventListener("click", (event) => {
+            if (!event.target.closest(".picker")) closeAllPickers();
+        });
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") closeAllPickers();
+        });
+
+
+        // ===== 4. Convert =====
+
+        function convertCurrency() {
             let amount = Number(document.getElementById("amount").value);
-            let from = document.getElementById("from").value;
-            let to = document.getElementById("to").value;
             let result = document.getElementById("result");
 
-            // Check the amount
             if (!Number.isFinite(amount) || amount <= 0) {
-                result.innerText = "Please enter a valid amount.";
+                result.className = "result error";
+                result.innerHTML = "Please enter an amount above 0.";
                 return;
             }
 
-            result.innerText = "Converting...";
+            // All rates are "1 USD = ...", so: amount ÷ fromRate × toRate
+            let rate = rates[toCode] / rates[fromCode];
+            let converted = amount * rate;
+
+            result.className = "result";
+            result.innerHTML = `
+                <div class="from-line">${formatMoney(amount)} ${fromCode} =</div>
+                <div class="to-line">${formatMoney(converted)} ${toCode}</div>
+                <div class="rate-line">1 ${fromCode} = ${formatMoney(rate)} ${toCode} &nbsp;·&nbsp; 1 ${toCode} = ${formatMoney(1 / rate)} ${fromCode}</div>`;
+        }
+
+
+        // ===== 5. Load the rates when the page opens =====
+
+        async function loadRates() {
+            let button = document.getElementById("convertButton");
+            let result = document.getElementById("result");
 
             try {
-                // Get live exchange rates from the API
-                let response = await fetch(
-                    `https://open.er-api.com/v6/latest/${from}`
-                );
-
-                if (!response.ok) {
-                    throw new Error("Unable to get exchange rates.");
-                }
+                let response = await fetch(API_URL);
+                if (!response.ok) throw new Error("Unable to get exchange rates.");
 
                 let data = await response.json();
+                if (data.result !== "success") throw new Error("Rates are not available.");
 
-                if (data.result !== "success" || !data.rates[to]) {
-                    throw new Error("Currency conversion is unavailable.");
-                }
+                rates = data.rates;
 
-                // Get the exchange rate
-                let rate = data.rates[to];
+                // Popular currencies first, then the rest A to Z
+                let others = Object.keys(rates).filter(code => !POPULAR.includes(code)).sort();
+                allCodes = POPULAR.filter(code => rates[code]).concat(others);
 
-                // Calculate the converted amount
-                let convertedAmount = amount * rate;
+                document.getElementById("subtitle").innerText =
+                    `Live exchange rates for ${allCodes.length} currencies`;
 
-                // Display the result
-                result.innerText =
-                    `${amount} ${from} = ${convertedAmount.toLocaleString(
-                        "en-US",
-                        {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2
-                        }
-                    )} ${to}`;
+                document.getElementById("updated").innerText =
+                    "Rates last updated: " + new Date(data.time_last_update_utc).toLocaleString("en-IN", {
+                        dateStyle: "medium",
+                        timeStyle: "short"
+                    });
+
+                let fromPicker = buildPicker("fromPicker", () => fromCode, code => fromCode = code);
+                let toPicker = buildPicker("toPicker", () => toCode, code => toCode = code);
+
+                // Swap From and To
+                document.getElementById("swapButton").addEventListener("click", () => {
+                    [fromCode, toCode] = [toCode, fromCode];
+                    fromPicker.showChosen();
+                    toPicker.showChosen();
+                    convertCurrency();
+                });
+
+                button.disabled = false;
+                button.innerText = "Convert";
+                convertCurrency();
 
             } catch (error) {
-                result.innerText =
-                    "Unable to convert. Please check your internet connection and try again.";
                 console.error(error);
+                button.innerText = "Try again";
+                button.disabled = false;
+                button.onclick = () => location.reload();
+                result.className = "result error";
+                result.innerHTML = "Unable to load exchange rates. Please check your internet connection and try again.";
             }
         }
+
+        document.getElementById("convertButton").addEventListener("click", () => {
+            if (Object.keys(rates).length) convertCurrency();
+        });
+
+        // Convert again while typing the amount
+        document.getElementById("amount").addEventListener("input", () => {
+            if (Object.keys(rates).length) convertCurrency();
+        });
+
+        loadRates();
     </script>
 
 </body>
